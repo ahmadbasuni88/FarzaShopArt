@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Farza Shop - Katalog Kreatif</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <!-- Navbar -->
+    <nav class="bg-white p-6 shadow-sm sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold">Farza<span class="text-indigo-600">Shop</span></h1>
+            <button id="authBtn" onclick="handleAuth()" class="bg-gray-900 text-white px-6 py-2 rounded-full text-sm font-medium hover:bg-gray-700 transition">Login Admin</button>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl mx-auto p-6">
+        <!-- Panel Admin -->
+        <div id="adminPanel" class="hidden bg-white p-8 rounded-3xl shadow-sm border border-gray-200 mb-10">
+            <h2 id="formTitle" class="text-xl font-bold mb-6">Tambah Produk Baru</h2>
+            <form id="productForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input type="hidden" id="editId">
+                <input id="nama" placeholder="Nama Produk" class="border rounded-xl p-3" required>
+                <select id="kategori" class="border rounded-xl p-3">
+                    <optgroup label="Buket">
+                        <option value="Buket Uang">Buket Uang</option>
+                        <option value="Buket Makanan">Buket Makanan</option>
+                        <option value="Buket Boneka">Buket Boneka</option>
+                        <option value="Buket Kain">Buket Kain</option>
+                    </optgroup>
+                    <option value="Seserahan">Seserahan</option>
+                    <option value="Mahar">Mahar</option>
+                    <option value="Henna">Henna</option>
+                </select>
+                <input id="harga" type="number" placeholder="Harga" class="border rounded-xl p-3" required>
+                <input id="foto" type="file" accept="image/*" class="border p-2 rounded-xl">
+                <button type="submit" class="md:col-span-2 bg-indigo-600 text-white p-3 rounded-xl hover:bg-indigo-700 font-bold">Simpan Produk</button>
+            </form>
+        </div>
+
+        <!-- Filter Menu -->
+        <div class="flex gap-2 mb-8 overflow-x-auto py-2">
+            <button onclick="renderGrid('Semua')" class="px-5 py-2 bg-gray-900 text-white rounded-full text-sm whitespace-nowrap">Semua</button>
+            <button onclick="renderGrid('Buket Uang')" class="px-5 py-2 bg-white border rounded-full text-sm hover:border-indigo-600 whitespace-nowrap">Buket Uang</button>
+            <button onclick="renderGrid('Buket Makanan')" class="px-5 py-2 bg-white border rounded-full text-sm hover:border-indigo-600 whitespace-nowrap">Buket Makanan</button>
+            <button onclick="renderGrid('Buket Boneka')" class="px-5 py-2 bg-white border rounded-full text-sm hover:border-indigo-600 whitespace-nowrap">Buket Boneka</button>
+            <button onclick="renderGrid('Buket Kain')" class="px-5 py-2 bg-white border rounded-full text-sm hover:border-indigo-600 whitespace-nowrap">Buket Kain</button>
+            <button onclick="renderGrid('Seserahan')" class="px-5 py-2 bg-white border rounded-full text-sm hover:border-indigo-600 whitespace-nowrap">Seserahan</button>
+            <button onclick="renderGrid('Mahar')" class="px-5 py-2 bg-white border rounded-full text-sm hover:border-indigo-600 whitespace-nowrap">Mahar</button>
+            <button onclick="renderGrid('Henna')" class="px-5 py-2 bg-white border rounded-full text-sm hover:border-indigo-600 whitespace-nowrap">Henna</button>
+        </div>
+
+        <!-- Grid Produk -->
+        <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8"></div>
+    </main>
+
+    <script>
+        let products = JSON.parse(localStorage.getItem('products')) || [];
+        let isAdmin = false;
+
+        function handleAuth() {
+            if (isAdmin) {
+                isAdmin = false;
+                document.getElementById('adminPanel').classList.add('hidden');
+                document.getElementById('authBtn').innerText = "Login Admin";
+            } else {
+                let pass = prompt("Password Admin:");
+                if (pass === "admin123") {
+                    isAdmin = true;
+                    document.getElementById('adminPanel').classList.remove('hidden');
+                    document.getElementById('authBtn').innerText = "Logout Admin";
+                }
+            }
+            renderGrid('Semua');
+        }
+
+        function renderGrid(filterCat = 'Semua') {
+            const grid = document.getElementById('productGrid');
+            const data = filterCat === 'Semua' ? products : products.filter(p => p.kategori === filterCat);
+            
+            grid.innerHTML = data.map(p => `
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 hover:shadow-lg transition-all">
+                    <img src="${p.foto}" class="w-full h-56 object-cover rounded-2xl mb-4">
+                    <span class="text-[10px] font-bold text-indigo-500 bg-indigo-50 px-2 py-1 rounded uppercase tracking-wider">${p.kategori}</span>
+                    <h3 class="text-lg font-bold mt-2">${p.nama}</h3>
+                    <p class="text-indigo-600 font-bold mb-4">Rp ${parseInt(p.harga).toLocaleString()}</p>
+                    ${isAdmin ? `
+                        <div class="flex gap-2">
+                            <button onclick="editProduct(${p.id})" class="flex-1 bg-yellow-500 text-white py-2 rounded-xl text-sm">Edit</button>
+                            <button onclick="deleteP(${p.id})" class="flex-1 bg-red-500 text-white py-2 rounded-xl text-sm">Hapus</button>
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('productForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const id = document.getElementById('editId').value;
+            const fileInput = document.getElementById('foto');
+            const processSave = (imgData) => {
+                const productData = {
+                    id: id ? parseInt(id) : Date.now(),
+                    nama: document.getElementById('nama').value,
+                    kategori: document.getElementById('kategori').value,
+                    harga: document.getElementById('harga').value,
+                    foto: imgData || products.find(p => p.id == id).foto
+                };
+                if (id) products = products.map(p => p.id == id ? productData : p);
+                else products.push(productData);
+                localStorage.setItem('products', JSON.stringify(products));
+                renderGrid('Semua');
+                e.target.reset();
+                document.getElementById('editId').value = "";
+            };
+            if (fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => processSave(e.target.result);
+                reader.readAsDataURL(fileInput.files[0]);
+            } else if (id) { processSave(); }
+        });
+
+        function editProduct(id) {
+            const p = products.find(prod => prod.id === id);
+            document.getElementById('editId').value = p.id;
+            document.getElementById('nama').value = p.nama;
+            document.getElementById('kategori').value = p.kategori;
+            document.getElementById('harga').value = p.harga;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function deleteP(id) {
+            if (confirm("Hapus produk ini?")) {
+                products = products.filter(p => p.id !== id);
+                localStorage.setItem('products', JSON.stringify(products));
+                renderGrid('Semua');
+            }
+        }
+
+        renderGrid('Semua');
+    </script>
+</body>
+</html>
